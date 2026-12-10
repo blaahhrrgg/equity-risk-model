@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import numpy
 
 
-def is_positive_semidefinite(matrix: numpy.array) -> bool:
+def is_positive_semidefinite(matrix: numpy.ndarray) -> bool:
     """Check whether a matrix is positive semi-definite or not
 
     Attempt to compute the Cholesky decomposition of the matrix, if this fails
@@ -9,7 +11,7 @@ def is_positive_semidefinite(matrix: numpy.array) -> bool:
 
     Parameters
     ----------
-    matrix : numpy.array
+    matrix : numpy.ndarray
         A matrix
 
     Returns

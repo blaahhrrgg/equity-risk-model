@@ -22,14 +22,9 @@ def test_total_risk(
     expected_specific,
     risk_calculator,
 ):
+    p = pandas.Series(data=weights, index=risk_calculator.factor_model.universe)
 
-    p = pandas.Series(
-        data=weights, index=risk_calculator.factor_model.universe
-    )
-
-    numpy.testing.assert_almost_equal(
-        risk_calculator.total_risk(p), expected_total
-    )
+    numpy.testing.assert_almost_equal(risk_calculator.total_risk(p), expected_total)
 
     numpy.testing.assert_almost_equal(
         risk_calculator.total_factor_risk(p), expected_factor
@@ -51,14 +46,9 @@ def test_total_risk(
     ],
 )
 def test_factor_risks(weights, expected, risk_calculator):
+    p = pandas.Series(data=weights, index=risk_calculator.factor_model.universe)
 
-    p = pandas.Series(
-        data=weights, index=risk_calculator.factor_model.universe
-    )
-
-    numpy.testing.assert_almost_equal(
-        risk_calculator.factor_risks(p), expected
-    )
+    numpy.testing.assert_almost_equal(risk_calculator.factor_risks(p), expected)
 
 
 @pytest.mark.parametrize(
@@ -69,10 +59,7 @@ def test_factor_risks(weights, expected, risk_calculator):
     ],
 )
 def test_factor_covariance(weights, expected, risk_calculator):
-
-    p = pandas.Series(
-        data=weights, index=risk_calculator.factor_model.universe
-    )
+    p = pandas.Series(data=weights, index=risk_calculator.factor_model.universe)
 
     numpy.testing.assert_almost_equal(
         risk_calculator.factor_risk_covariance(p), expected
@@ -80,14 +67,9 @@ def test_factor_covariance(weights, expected, risk_calculator):
 
 
 def test_contributions_to_total_risk(risk_calculator):
+    expected = numpy.array([0.028867, 0.0312458, 0.0308141, -0.0014833, 0.0476819])
 
-    expected = numpy.array(
-        [0.028867, 0.0312458, 0.0308141, -0.0014833, 0.0476819]
-    )
-
-    p = pandas.Series(
-        data=[0.2] * 5, index=risk_calculator.factor_model.universe
-    )
+    p = pandas.Series(data=[0.2] * 5, index=risk_calculator.factor_model.universe)
 
     numpy.testing.assert_almost_equal(
         risk_calculator.contribution_to_total_risk(p),
@@ -96,14 +78,9 @@ def test_contributions_to_total_risk(risk_calculator):
 
 
 def test_contributions_to_total_factor_risk(risk_calculator):
+    p = pandas.Series(data=[0.2] * 5, index=risk_calculator.factor_model.universe)
 
-    p = pandas.Series(
-        data=[0.2] * 5, index=risk_calculator.factor_model.universe
-    )
-
-    expected = numpy.array(
-        [0.0237432, 0.0325474, 0.0027327, -0.012165, 0.0356244]
-    )
+    expected = numpy.array([0.0237432, 0.0325474, 0.0027327, -0.012165, 0.0356244])
 
     numpy.testing.assert_almost_equal(
         risk_calculator.contribution_to_total_factor_risk(p),
@@ -112,13 +89,8 @@ def test_contributions_to_total_factor_risk(risk_calculator):
 
 
 def test_contributions_to_total_specific_risk(risk_calculator):
-
-    p = pandas.Series(
-        data=[0.2] * 5, index=risk_calculator.factor_model.universe
-    )
-    expected = numpy.array(
-        [0.0182574, 0.0146059, 0.0365148, 0.007303, 0.0328634]
-    )
+    p = pandas.Series(data=[0.2] * 5, index=risk_calculator.factor_model.universe)
+    expected = numpy.array([0.0182574, 0.0146059, 0.0365148, 0.007303, 0.0328634])
 
     numpy.testing.assert_almost_equal(
         risk_calculator.contribution_to_total_specific_risk(p),
@@ -127,10 +99,7 @@ def test_contributions_to_total_specific_risk(risk_calculator):
 
 
 def test_contributions_to_factor_risks(risk_calculator):
-
-    p = pandas.Series(
-        data=[0.2] * 5, index=risk_calculator.factor_model.universe
-    )
+    p = pandas.Series(data=[0.2] * 5, index=risk_calculator.factor_model.universe)
 
     numpy.testing.assert_almost_equal(
         numpy.sum(
@@ -142,15 +111,12 @@ def test_contributions_to_factor_risks(risk_calculator):
 
 
 def test_factor_group_risk(risk_calculator_with_factor_groups):
-
     p = pandas.Series(
         data=[0.2] * 5,
         index=risk_calculator_with_factor_groups.factor_model.universe,
     )
 
-    factor_group_risk = risk_calculator_with_factor_groups.factor_group_risks(
-        p
-    )
+    factor_group_risk = risk_calculator_with_factor_groups.factor_group_risks(p)
 
     # Check structure
     assert isinstance(factor_group_risk, dict)
@@ -167,7 +133,6 @@ def test_factor_group_risk(risk_calculator_with_factor_groups):
 
 
 def test_factor_group_factor_risk(risk_calculator_with_factor_groups):
-
     p = pandas.Series(
         data=[0.2] * 5,
         index=risk_calculator_with_factor_groups.factor_model.universe,

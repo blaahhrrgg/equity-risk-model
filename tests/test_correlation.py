@@ -1,6 +1,7 @@
-import equity_risk_model
 import numpy
 import pytest
+
+import equity_risk_model
 
 
 @pytest.mark.parametrize(
@@ -12,8 +13,4 @@ import pytest
     ],
 )
 def test_is_positive_semidefinite(matrix, expected):
-
-    assert (
-        equity_risk_model.correlation.is_positive_semidefinite(matrix)
-        == expected
-    )
+    assert equity_risk_model.correlation.is_positive_semidefinite(matrix) == expected

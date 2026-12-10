@@ -1,12 +1,31 @@
+from __future__ import annotations
+
 import logging
+from typing import Callable, Dict
+
 import numpy
 import pandas
-from typing import Dict, Callable
 
-from .model import FactorRiskModel
+from equity_risk_model.model import FactorRiskModel, PortfolioWeights
 
 
-PortfolioWeights = pandas.Series
+def _reindex_weights(func: Callable) -> Callable:
+    """Decorator to reindex weights to the model universe before `func` runs"""
+
+    def reindex(self: RiskCalculator, weights: PortfolioWeights) -> Callable:
+        w = weights.reindex(self.factor_model.universe, axis=0).fillna(value=0)
+
+        missing_tickers = set(weights.index).difference(set(self.factor_model.universe))
+
+        if missing_tickers:
+            self.logger.warning(
+                "The following tickers are not in the model universe:\n"
+                f"{missing_tickers}"
+            )
+
+        return func(self, w)
+
+    return reindex
 
 
 class RiskCalculator:
@@ -23,35 +42,13 @@ class RiskCalculator:
         self.logger = logging.getLogger(self.__class__.__name__)
         self.factor_model = factor_model
 
-    def _reindex_weights(func: Callable) -> Callable:
-        """Define decorator to reindex weights to model universe"""
-
-        def reindex(self, weights: PortfolioWeights) -> Callable:
-            w = weights.reindex(self.factor_model.universe, axis=0).fillna(
-                value=0
-            )
-
-            missing_tickers = set(weights.index).difference(
-                set(self.factor_model.universe)
-            )
-
-            if missing_tickers:
-                self.logger.warning(
-                    "The following tickers are not in the model universe:\n"
-                    f"{missing_tickers}"
-                )
-
-            return func(self, w)
-
-        return reindex
-
     @_reindex_weights
     def total_risk(self, weights: PortfolioWeights) -> float:
         """The total risk of the portfolio
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             Asset holding weights of the portfolio
 
         Returns
@@ -59,9 +56,7 @@ class RiskCalculator:
         float
             The total risk of the portfolio
         """
-        return numpy.sqrt(
-            weights.T @ self.factor_model.covariance_total @ weights
-        )
+        return numpy.sqrt(weights.T @ self.factor_model.covariance_total @ weights)
 
     @_reindex_weights
     def total_factor_risk(self, weights: PortfolioWeights) -> float:
@@ -69,7 +64,7 @@ class RiskCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             Asset holding weights of the portfolio
 
         Returns
@@ -87,7 +82,7 @@ class RiskCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
@@ -96,32 +91,27 @@ class RiskCalculator:
             The total specific risk of the portfolio
         """
 
-        return numpy.sqrt(
-            weights.T @ self.factor_model.covariance_specific @ weights
-        )
+        return numpy.sqrt(weights.T @ self.factor_model.covariance_specific @ weights)
 
     @_reindex_weights
-    def factor_group_risks(
-        self, weights: PortfolioWeights
-    ) -> Dict[str, float]:
+    def factor_group_risks(self, weights: PortfolioWeights) -> Dict[str, float]:
         """The risk associated with each factor group in the equity factor
         model
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
         -------
-        numpy.array
+        Dict[str, float]
             The risk associated with each factor group in the equity factor
             model
         """
         out = {}
 
         for group, factors in self.factor_model.factor_group_mapping.items():
-
             loading = self.factor_model.loadings.loc[factors]
             cov_f = self.factor_model.covariance_factor.loc[factors, factors]
 
@@ -137,7 +127,7 @@ class RiskCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
@@ -152,17 +142,17 @@ class RiskCalculator:
         return numpy.sign(difference) * numpy.sqrt(abs(difference))
 
     @_reindex_weights
-    def factor_risks(self, weights: PortfolioWeights) -> numpy.array:
+    def factor_risks(self, weights: PortfolioWeights) -> numpy.ndarray:
         """The risk associated with each factor in the equity factor model
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
         -------
-        numpy.array
+        numpy.ndarray
             The risk associated with each factor in the equity factor model
         """
         factor_risks = numpy.multiply(
@@ -187,7 +177,7 @@ class RiskCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
@@ -202,19 +192,17 @@ class RiskCalculator:
         return numpy.sign(difference) * numpy.sqrt(abs(difference))
 
     @_reindex_weights
-    def contribution_to_total_risk(
-        self, weights: PortfolioWeights
-    ) -> numpy.array:
+    def contribution_to_total_risk(self, weights: PortfolioWeights) -> numpy.ndarray:
         """Contribution to the total risk from each asset
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
         -------
-        numpy.array
+        numpy.ndarray
             An array of risk contributions to the total risk from each asset
             in the portfolio
         """
@@ -224,18 +212,18 @@ class RiskCalculator:
 
     @_reindex_weights
     def contribution_to_total_factor_risk(
-        self, weights: numpy.array
-    ) -> numpy.array:
+        self, weights: PortfolioWeights
+    ) -> numpy.ndarray:
         """Contribution to the total factor risk from each asset
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
         -------
-        numpy.array
+        numpy.ndarray
             An array of risk contributions to the total factor risk from each
             asset in the portfolio
         """
@@ -245,24 +233,22 @@ class RiskCalculator:
             @ self.factor_model.loadings
         )
 
-        return numpy.multiply(weights, cov @ weights) / self.total_factor_risk(
-            weights
-        )
+        return numpy.multiply(weights, cov @ weights) / self.total_factor_risk(weights)
 
     @_reindex_weights
     def contribution_to_total_specific_risk(
         self, weights: PortfolioWeights
-    ) -> numpy.array:
+    ) -> numpy.ndarray:
         """Contribution to the total specific risk from each asset
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns
         -------
-        numpy.array
+        numpy.ndarray
             An array of risk contributions to the total specific risk from
             each asset in the portfolio
         """
@@ -278,7 +264,7 @@ class RiskCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : PortfolioWeights
             The holding weights of each asset of the portfolio
 
         Returns

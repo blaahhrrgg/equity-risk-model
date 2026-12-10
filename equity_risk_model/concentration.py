@@ -1,8 +1,11 @@
-import numpy
-import pandas
-from typing import Union, Dict
+from __future__ import annotations
 
-PortfolioWeights = pandas.Series
+from typing import Dict, Union
+
+import numpy
+
+from equity_risk_model.model import PortfolioWeights
+from equity_risk_model.risk import RiskCalculator
 
 
 class ConcentrationCalculator:
@@ -16,11 +19,11 @@ class ConcentrationCalculator:
     Publications.
     """
 
-    def __init__(self, risk_calculator):
+    def __init__(self, risk_calculator: RiskCalculator) -> None:
         self.risk_calculator = risk_calculator
 
     @staticmethod
-    def entropy(weights: numpy.array) -> float:
+    def entropy(weights: numpy.ndarray) -> float:
         """Entropy of the distribution of portfolio weights
 
         The ENC measure converges to the entropy of the distribution of
@@ -28,7 +31,7 @@ class ConcentrationCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : numpy.ndarray
             Percentage weights for a given portfolio
 
         Returns
@@ -39,7 +42,7 @@ class ConcentrationCalculator:
         return numpy.exp(-weights @ numpy.log(weights))
 
     @staticmethod
-    def enc(weights: numpy.array, alpha: int = 2) -> float:
+    def enc(weights: numpy.ndarray, alpha: int = 2) -> float:
         """Effective number of constituents
 
         This function returns the effective number of constituents (ENC) in a
@@ -54,7 +57,7 @@ class ConcentrationCalculator:
 
         Parameters
         ----------
-        weights : numpy.array
+        weights : numpy.ndarray
             Percentage weights for a given portfolio
         alpha : int, optional
             A free parameter of the measure, by default 2
@@ -64,7 +67,7 @@ class ConcentrationCalculator:
         float
             The effective number of constituents in the portfolio
         """
-        return numpy.linalg.norm(weights, alpha) ** (alpha / (1 - alpha))
+        return float(numpy.linalg.norm(weights, alpha) ** (alpha / (1 - alpha)))
 
     def number_of_correlated_bets(self, weights: PortfolioWeights) -> float:
         """Effective number of correlated bets in the portfolio
@@ -145,11 +148,14 @@ class ConcentrationCalculator:
         ) / self.risk_calculator.total_specific_risk(weights)
 
         return (
-            q.sort_values(ascending=False)
-            .cumsum()
-            .loc[lambda x: x <= threshold]
-            .shape[0]
-        ) + 1
+            (
+                q.sort_values(ascending=False)
+                .cumsum()
+                .loc[lambda x: x <= threshold]
+                .shape[0]
+            )
+            + 1
+        )
 
     def summarise_portfolio(
         self, weights: PortfolioWeights
@@ -176,9 +182,7 @@ class ConcentrationCalculator:
             "NAssets>25%SpecificRisk": self.min_assets_for_mcsr_threshold(
                 weights, 0.25
             ),
-            "NAssets>50%SpecificRisk": self.min_assets_for_mcsr_threshold(
-                weights, 0.5
-            ),
+            "NAssets>50%SpecificRisk": self.min_assets_for_mcsr_threshold(weights, 0.5),
             "NAssets>75%SpecificRisk": self.min_assets_for_mcsr_threshold(
                 weights, 0.75
             ),

@@ -52,16 +52,12 @@ def portfolio_weights(factor_model):
 
 
 def test_base_class():
-
     # Check abstract method raises exception in base class
     with pytest.raises(NotImplementedError):
-        equity_risk_model.tearsheet.BaseTearsheet().create_portfolio_panel(
-            None
-        )
+        equity_risk_model.tearsheet.BaseTearsheet().create_portfolio_panel(None)
 
 
 def test_concentration_tearsheet(portfolio_weights, concentration_tearsheet):
-
     tearsheet = concentration_tearsheet.create_tearsheet(portfolio_weights)
 
     # Check format of output
@@ -72,10 +68,7 @@ def test_concentration_tearsheet(portfolio_weights, concentration_tearsheet):
 def test_factor_risk_summary_tearsheet(
     portfolio_weights, factor_risk_summary_tearsheet
 ):
-
-    tearsheet = factor_risk_summary_tearsheet.create_tearsheet(
-        portfolio_weights
-    )
+    tearsheet = factor_risk_summary_tearsheet.create_tearsheet(portfolio_weights)
 
     # Check format of output
     assert isinstance(tearsheet, pandas.DataFrame)
@@ -85,10 +78,7 @@ def test_factor_risk_summary_tearsheet(
 def test_factor_group_risk_tearsheet(
     portfolio_weights, factor_group_risk_summary_tearsheet
 ):
-
-    tearsheet = factor_group_risk_summary_tearsheet.create_tearsheet(
-        portfolio_weights
-    )
+    tearsheet = factor_group_risk_summary_tearsheet.create_tearsheet(portfolio_weights)
 
     # Check format of output
     assert isinstance(tearsheet, pandas.DataFrame)
@@ -96,7 +86,6 @@ def test_factor_group_risk_tearsheet(
 
 
 def test_factor_risk_tearsheet(portfolio_weights, factor_risk_tearsheet):
-
     tearsheet = factor_risk_tearsheet.create_tearsheet(portfolio_weights)
 
     # Check format of output
