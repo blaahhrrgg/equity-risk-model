@@ -142,7 +142,7 @@ class RiskCalculator:
         return numpy.sign(difference) * numpy.sqrt(abs(difference))
 
     @_reindex_weights
-    def factor_risks(self, weights: PortfolioWeights) -> numpy.ndarray:
+    def factor_risks(self, weights: PortfolioWeights) -> pandas.Series:
         """The risk associated with each factor in the equity factor model
 
         Parameters
@@ -152,24 +152,23 @@ class RiskCalculator:
 
         Returns
         -------
-        numpy.ndarray
+        pandas.Series
             The risk associated with each factor in the equity factor model
         """
-        factor_risks = numpy.multiply(
-            # Sign of loading to denote direction
-            numpy.sign(self.factor_model.loadings @ weights),
-            # Risk associated with each factor
-            numpy.sqrt(
-                numpy.multiply(
-                    (self.factor_model.loadings @ weights) ** 2,
-                    numpy.diag(self.factor_model.covariance_factor),
-                )
+        return pandas.Series(
+            numpy.multiply(
+                # Sign of loading to denote direction
+                numpy.sign(self.factor_model.loadings @ weights),
+                # Risk associated with each factor
+                numpy.sqrt(
+                    numpy.multiply(
+                        (self.factor_model.loadings @ weights) ** 2,
+                        numpy.diag(self.factor_model.covariance_factor),
+                    )
+                ),
             ),
+            index=self.factor_model.factor_index,
         )
-
-        factor_risks.index = self.factor_model.factor_index
-
-        return factor_risks
 
     @_reindex_weights
     def factor_risk_covariance(self, weights: PortfolioWeights) -> float:
@@ -192,7 +191,7 @@ class RiskCalculator:
         return numpy.sign(difference) * numpy.sqrt(abs(difference))
 
     @_reindex_weights
-    def contribution_to_total_risk(self, weights: PortfolioWeights) -> numpy.ndarray:
+    def contribution_to_total_risk(self, weights: PortfolioWeights) -> pandas.Series:
         """Contribution to the total risk from each asset
 
         Parameters
@@ -202,7 +201,7 @@ class RiskCalculator:
 
         Returns
         -------
-        numpy.ndarray
+        pandas.Series
             An array of risk contributions to the total risk from each asset
             in the portfolio
         """
@@ -213,7 +212,7 @@ class RiskCalculator:
     @_reindex_weights
     def contribution_to_total_factor_risk(
         self, weights: PortfolioWeights
-    ) -> numpy.ndarray:
+    ) -> pandas.Series:
         """Contribution to the total factor risk from each asset
 
         Parameters
@@ -223,7 +222,7 @@ class RiskCalculator:
 
         Returns
         -------
-        numpy.ndarray
+        pandas.Series
             An array of risk contributions to the total factor risk from each
             asset in the portfolio
         """
@@ -238,7 +237,7 @@ class RiskCalculator:
     @_reindex_weights
     def contribution_to_total_specific_risk(
         self, weights: PortfolioWeights
-    ) -> numpy.ndarray:
+    ) -> pandas.Series:
         """Contribution to the total specific risk from each asset
 
         Parameters
@@ -248,7 +247,7 @@ class RiskCalculator:
 
         Returns
         -------
-        numpy.ndarray
+        pandas.Series
             An array of risk contributions to the total specific risk from
             each asset in the portfolio
         """
@@ -276,10 +275,12 @@ class RiskCalculator:
         # Only take diagonal elements
         cov = numpy.diag(numpy.diag(self.factor_model.covariance_factor))
 
+        # numpy's ufunc stubs don't model pandas' __array_ufunc__ override,
+        # so this is typed as ndarray even though it's a DataFrame at runtime.
         return numpy.divide(
             numpy.multiply(
                 numpy.multiply(self.factor_model.loadings, weights.T).T,
                 (cov @ self.factor_model.loadings @ weights),
             ),
             self.factor_risks(weights).values,
-        ).fillna(value=0)
+        ).fillna(value=0)  # ty: ignore[missing-attribute]

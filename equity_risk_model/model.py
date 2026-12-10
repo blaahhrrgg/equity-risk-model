@@ -13,6 +13,7 @@ from equity_risk_model.exceptions import (
 )
 
 PortfolioWeights = pandas.Series
+ArrayLike = Union[numpy.ndarray, PortfolioWeights]
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)

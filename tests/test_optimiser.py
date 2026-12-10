@@ -7,15 +7,20 @@ import equity_risk_model
 
 def test_abstract_methods():
     with pytest.raises(NotImplementedError):
-        equity_risk_model.optimiser.PortfolioOptimiser._objective_function(None)
+        equity_risk_model.optimiser.PortfolioOptimiser._objective_function(
+            None  # ty: ignore[invalid-argument-type]
+        )
 
     with pytest.raises(NotImplementedError):
-        equity_risk_model.optimiser.PortfolioOptimiser._build_constraints(None)
+        equity_risk_model.optimiser.PortfolioOptimiser._build_constraints(
+            None  # ty: ignore[invalid-argument-type]
+        )
 
 
 def test_min_variance(factor_model):
     opt = equity_risk_model.optimiser.MinimumVariance(factor_model)
     opt.solve()
+    assert opt.x.value is not None
 
     numpy.testing.assert_almost_equal(
         opt.x.value,
@@ -28,6 +33,7 @@ def test_max_sharpe(factor_model):
 
     opt = equity_risk_model.optimiser.MaximumSharpe(factor_model, expected_returns)
     opt.solve()
+    assert opt.x.value is not None
 
     numpy.testing.assert_almost_equal(
         opt.x.value,
@@ -42,6 +48,7 @@ def test_proportional_factor_neutral(factor_model):
         factor_model, expected_returns
     )
     opt.solve()
+    assert opt.x.value is not None
 
     # Check weights
     numpy.testing.assert_almost_equal(
@@ -70,6 +77,7 @@ def test_internally_hedged_factor_neutral(factor_model):
         factor_model, initial_weights
     )
     opt.solve()
+    assert opt.x.value is not None
 
     # Check weights
     numpy.testing.assert_almost_equal(
@@ -105,6 +113,7 @@ def test_internally_hedged_factor_tolerant(factor_model):
         factor_model, initial_weights, factor_risk_upper_bounds
     )
     opt.solve()
+    assert opt.x.value is not None
 
     # Check weights
     numpy.testing.assert_almost_equal(

@@ -7,7 +7,7 @@ import numpy
 from cvxpy.constraints.constraint import Constraint
 from cvxpy.problems.objective import Maximize, Minimize
 
-from equity_risk_model.model import FactorRiskModel
+from equity_risk_model.model import ArrayLike, FactorRiskModel
 
 
 class PortfolioOptimiser(cvxpy.Problem):
@@ -188,7 +188,7 @@ class InternallyHedgedFactorNeutral(PortfolioOptimiser):
     portfolio without changing the sign of any weight.
     """
 
-    def __init__(self, factor_model: FactorRiskModel, initial_weights: numpy.ndarray):
+    def __init__(self, factor_model: FactorRiskModel, initial_weights: ArrayLike):
         self.initial_weights = initial_weights
         super().__init__(factor_model)
 
@@ -234,7 +234,7 @@ class InternallyHedgedFactorTolerant(PortfolioOptimiser):
     def __init__(
         self,
         factor_model: FactorRiskModel,
-        initial_weights: numpy.ndarray,
+        initial_weights: ArrayLike,
         factor_risk_upper_bounds: numpy.ndarray,
     ):
         self.initial_weights = initial_weights
@@ -275,10 +275,12 @@ class InternallyHedgedFactorTolerant(PortfolioOptimiser):
             specified upper bound
         """
 
+        # numpy's ufunc stubs don't model pandas' __array_ufunc__ override,
+        # so this is typed as ndarray even though it's a DataFrame at runtime.
         A = numpy.multiply(
             self.factor_model.loadings.T,
             numpy.sqrt(numpy.diag(self.factor_model.covariance_factor)),
-        ).T.values
+        ).T.values  # ty: ignore[missing-attribute]
 
         return [
             # Final portfolio factor risk is less than or equal to upper bound

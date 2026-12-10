@@ -4,7 +4,7 @@ from typing import Dict, Union
 
 import numpy
 
-from equity_risk_model.model import PortfolioWeights
+from equity_risk_model.model import ArrayLike, PortfolioWeights
 from equity_risk_model.risk import RiskCalculator
 
 
@@ -23,7 +23,7 @@ class ConcentrationCalculator:
         self.risk_calculator = risk_calculator
 
     @staticmethod
-    def entropy(weights: numpy.ndarray) -> float:
+    def entropy(weights: ArrayLike) -> float:
         """Entropy of the distribution of portfolio weights
 
         The ENC measure converges to the entropy of the distribution of
@@ -31,7 +31,7 @@ class ConcentrationCalculator:
 
         Parameters
         ----------
-        weights : numpy.ndarray
+        weights : ArrayLike
             Percentage weights for a given portfolio
 
         Returns
@@ -42,7 +42,7 @@ class ConcentrationCalculator:
         return numpy.exp(-weights @ numpy.log(weights))
 
     @staticmethod
-    def enc(weights: numpy.ndarray, alpha: int = 2) -> float:
+    def enc(weights: ArrayLike, alpha: int = 2) -> float:
         """Effective number of constituents
 
         This function returns the effective number of constituents (ENC) in a
@@ -57,7 +57,7 @@ class ConcentrationCalculator:
 
         Parameters
         ----------
-        weights : numpy.ndarray
+        weights : ArrayLike
             Percentage weights for a given portfolio
         alpha : int, optional
             A free parameter of the measure, by default 2

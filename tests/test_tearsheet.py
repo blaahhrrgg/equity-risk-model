@@ -54,7 +54,10 @@ def portfolio_weights(factor_model):
 def test_base_class():
     # Check abstract method raises exception in base class
     with pytest.raises(NotImplementedError):
-        equity_risk_model.tearsheet.BaseTearsheet().create_portfolio_panel(None)
+        equity_risk_model.tearsheet.BaseTearsheet.create_portfolio_panel(
+            None,  # ty: ignore[invalid-argument-type]
+            None,  # ty: ignore[invalid-argument-type]
+        )
 
 
 def test_concentration_tearsheet(portfolio_weights, concentration_tearsheet):
