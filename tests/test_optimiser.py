@@ -1,23 +1,26 @@
-import equity_risk_model
-import pandas
 import numpy
+import pandas
 import pytest
+
+import equity_risk_model
 
 
 def test_abstract_methods():
     with pytest.raises(NotImplementedError):
         equity_risk_model.optimiser.PortfolioOptimiser._objective_function(
-            None
+            None  # ty: ignore[invalid-argument-type]
         )
 
     with pytest.raises(NotImplementedError):
-        equity_risk_model.optimiser.PortfolioOptimiser._constraints(None)
+        equity_risk_model.optimiser.PortfolioOptimiser._build_constraints(
+            None  # ty: ignore[invalid-argument-type]
+        )
 
 
 def test_min_variance(factor_model):
-
     opt = equity_risk_model.optimiser.MinimumVariance(factor_model)
     opt.solve()
+    assert opt.x.value is not None
 
     numpy.testing.assert_almost_equal(
         opt.x.value,
@@ -26,13 +29,11 @@ def test_min_variance(factor_model):
 
 
 def test_max_sharpe(factor_model):
-
     expected_returns = numpy.array([0.2, 0.1, 0.05, 0.1, 0.2])
 
-    opt = equity_risk_model.optimiser.MaximumSharpe(
-        factor_model, expected_returns
-    )
+    opt = equity_risk_model.optimiser.MaximumSharpe(factor_model, expected_returns)
     opt.solve()
+    assert opt.x.value is not None
 
     numpy.testing.assert_almost_equal(
         opt.x.value,
@@ -41,13 +42,13 @@ def test_max_sharpe(factor_model):
 
 
 def test_proportional_factor_neutral(factor_model):
-
     expected_returns = numpy.array([0.2, 0.1, 0.05, 0.1, 0.2])
 
     opt = equity_risk_model.optimiser.ProportionalFactorNeutral(
         factor_model, expected_returns
     )
     opt.solve()
+    assert opt.x.value is not None
 
     # Check weights
     numpy.testing.assert_almost_equal(
@@ -58,9 +59,9 @@ def test_proportional_factor_neutral(factor_model):
     # Validate factor risk is zero
     w_opt = pandas.Series(data=opt.x.value, index=factor_model.universe)
 
-    factor_risks = equity_risk_model.risk.RiskCalculator(
-        factor_model
-    ).factor_risks(w_opt)
+    factor_risks = equity_risk_model.risk.RiskCalculator(factor_model).factor_risks(
+        w_opt
+    )
 
     numpy.testing.assert_almost_equal(
         factor_risks, numpy.zeros((factor_model.n_factors))
@@ -68,7 +69,6 @@ def test_proportional_factor_neutral(factor_model):
 
 
 def test_internally_hedged_factor_neutral(factor_model):
-
     initial_weights = pandas.Series(
         data=[-0.2, -0.2, 0.2, -0.2, 0.2], index=factor_model.universe
     )
@@ -77,6 +77,7 @@ def test_internally_hedged_factor_neutral(factor_model):
         factor_model, initial_weights
     )
     opt.solve()
+    assert opt.x.value is not None
 
     # Check weights
     numpy.testing.assert_almost_equal(
@@ -92,9 +93,9 @@ def test_internally_hedged_factor_neutral(factor_model):
     )
 
     # Validate factor risk is zero
-    factor_risks = equity_risk_model.risk.RiskCalculator(
-        factor_model
-    ).factor_risks(opt.x.value + initial_weights)
+    factor_risks = equity_risk_model.risk.RiskCalculator(factor_model).factor_risks(
+        opt.x.value + initial_weights
+    )
 
     numpy.testing.assert_almost_equal(
         factor_risks, numpy.zeros((factor_model.n_factors))
@@ -102,7 +103,6 @@ def test_internally_hedged_factor_neutral(factor_model):
 
 
 def test_internally_hedged_factor_tolerant(factor_model):
-
     initial_weights = pandas.Series(
         data=[0.2, 0.2, 0.2, 0.2, 0.2], index=factor_model.universe
     )
@@ -113,19 +113,18 @@ def test_internally_hedged_factor_tolerant(factor_model):
         factor_model, initial_weights, factor_risk_upper_bounds
     )
     opt.solve()
+    assert opt.x.value is not None
 
     # Check weights
     numpy.testing.assert_almost_equal(
         opt.x.value,
-        numpy.array(
-            [-0.2030572, -0.2315047, -0.0851033, -0.1368858, -0.0834827]
-        ),
+        numpy.array([-0.2030572, -0.2315047, -0.0851033, -0.1368858, -0.0834827]),
     )
 
     # Validate factor risks are less than specified upper bound
-    factor_risks = equity_risk_model.risk.RiskCalculator(
-        factor_model
-    ).factor_risks(opt.x.value + initial_weights)
+    factor_risks = equity_risk_model.risk.RiskCalculator(factor_model).factor_risks(
+        opt.x.value + initial_weights
+    )
 
     numpy.testing.assert_array_less(
         factor_risks - factor_risk_upper_bounds,

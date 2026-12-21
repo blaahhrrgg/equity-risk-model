@@ -1,0 +1,92 @@
+[project]
+name = "equity-risk-model"
+version = "0.1.0"
+description = "Portfolio analysis using an equity multi-factor risk model."
+readme = "README.md"
+requires-python = ">=3.11.5"
+authors = []
+dependencies = [
+    "cvxpy>=1.3.2,<2",
+    "numpy>=1.24.3,<2",
+    "pandas>=2.0.3,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/blaahhrrgg/equity-risk-model"
+Repository = "https://github.com/blaahhrrgg/equity-risk-model"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["equity_risk_model"]
+
+[dependency-groups]
+dev = [
+    "coverage>=5.3,<6",
+    "poethepoet>=0.29",
+    "pre-commit>=3.5",
+    "pytest>=6.1.1,<7",
+    "pytest-cases==3.6.9",
+    "pytest-cov>=2.10.1,<3",
+    "ruff>=0.6.0",
+    "ty>=0.0.1a1",
+]
+notebooks = [
+    "jupyter==1.0.0",
+    "matplotlib==3.7.2",
+    "pandas-datareader==0.10.0",
+    "requests>=2.31.0",
+    "seaborn==0.12.2",
+    "statsmodels>=0.14.0",
+    "yfinance>=0.2.28",
+]
+
+[tool.coverage.run]
+omit = [".*", "*/site-packages/*", "*/__init__.py", "*/tests/*"]
+
+[tool.coverage.report]
+fail_under = 0
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+exclude = ["notebooks"]
+
+[tool.poe.tasks]
+test = "pytest tests/ --doctest-modules --cov=equity_risk_model --cov-report=term-missing"
+lint = "ruff check ."
+lint-fix = "ruff check --fix ."
+format = "ruff format ."
+format-check = "ruff format --check ."
+typecheck = "ty check"
+
+[tool.poe.tasks.check]
+help = "Run lint, format-check, typecheck and test, in that order"
+sequence = ["lint", "format-check", "typecheck", "test"]
+
+[tool.semantic_release]
+version_variable = [
+    "pyproject.toml:version"
+]
+
+branch = "main"
+changelog_file = "CHANGELOG.md"
+build_command = "uv build"
+upload_to_release = false
+upload_to_pypi = false
+remove_dist = false
+patch_without_tag = false

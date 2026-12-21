@@ -11,22 +11,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - name: Install Python 3
-        uses: actions/setup-python@v1
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: '3.x'
+          enable-cache: true
       - name: Install dependencies
+        run: uv sync --locked
+      - name: Lint
         run: |
-          python -m pip install --upgrade pip
-          pip install .
-          pip install pytest
-          pip install pytest-cov
-          pip install pytest-cases
+          uv run poe lint
+          uv run poe format-check
+      - name: Type check
+        run: uv run poe typecheck
       - name: Run tests with pytest
         run: |
-          python -m pytest tests/ --doctest-modules --junitxml=junit/test-results.xml --cov=equity_risk_model --cov-report=xml --cov-report=html
-          coverage report -m
-      - name: Run coverage
-        run: |
-          coverage report -m
+          uv run pytest tests/ --doctest-modules --junitxml=junit/test-results.xml --cov=equity_risk_model --cov-report=xml --cov-report=html
+          uv run coverage report -m

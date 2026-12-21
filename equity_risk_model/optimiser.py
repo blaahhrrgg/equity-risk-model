@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import List, Union
 
 import cvxpy
@@ -5,11 +7,11 @@ import numpy
 from cvxpy.constraints.constraint import Constraint
 from cvxpy.problems.objective import Maximize, Minimize
 
-from equity_risk_model.model import FactorRiskModel
+from equity_risk_model.model import ArrayLike, FactorRiskModel
 
 
 class PortfolioOptimiser(cvxpy.Problem):
-    """Wrapper for cvxpy.Problem class to facilitate problem formulation.
+    r"""Wrapper for cvxpy.Problem class to facilitate problem formulation.
 
     The problem is specified in terms of a quadratic objective function with
     affine equality and inequality constraints.
@@ -39,14 +41,14 @@ class PortfolioOptimiser(cvxpy.Problem):
         self.x = cvxpy.Variable(self.factor_model.n_assets)
         super().__init__(
             objective=self._objective_function(),
-            constraints=self._constraints(),
+            constraints=self._build_constraints(),
         )
 
     def _objective_function(self) -> Union[Minimize, Maximize]:
         """Define objective function of the optimisation problem"""
         raise NotImplementedError
 
-    def _constraints(self) -> List[Constraint]:
+    def _build_constraints(self) -> List[Constraint]:
         """Define constraints of the optimisation problem"""
         raise NotImplementedError
 
@@ -71,11 +73,10 @@ class MinimumVariance(PortfolioOptimiser):
         """
         return cvxpy.Minimize(
             # Total Variance
-            0.5
-            * cvxpy.QuadForm(self.x, self.factor_model.covariance_total)
+            0.5 * cvxpy.QuadForm(self.x, self.factor_model.covariance_total)
         )
 
-    def _constraints(self) -> List[Constraint]:
+    def _build_constraints(self) -> List[Constraint]:
         """Constraints for minimum variance optimisation
 
         Returns
@@ -124,7 +125,7 @@ class MaximumSharpe(PortfolioOptimiser):
             - self.gamma * self.expected_returns @ self.x
         )
 
-    def _constraints(self) -> List[Constraint]:
+    def _build_constraints(self) -> List[Constraint]:
         """Constraints for maximum Sharpe optimisation
 
         Returns
@@ -148,9 +149,7 @@ class ProportionalFactorNeutral(PortfolioOptimiser):
     assets subject to the portfolio being factor neutral.
     """
 
-    def __init__(
-        self, factor_model: FactorRiskModel, expected_returns: numpy.ndarray
-    ):
+    def __init__(self, factor_model: FactorRiskModel, expected_returns: numpy.ndarray):
         self.expected_returns = expected_returns
         super().__init__(factor_model)
 
@@ -167,7 +166,7 @@ class ProportionalFactorNeutral(PortfolioOptimiser):
             cvxpy.sum_squares((self.x - self.expected_returns))
         )
 
-    def _constraints(self) -> List[Constraint]:
+    def _build_constraints(self) -> List[Constraint]:
         """Constraints for proportional factor neutral optimisation
 
         Returns
@@ -189,9 +188,7 @@ class InternallyHedgedFactorNeutral(PortfolioOptimiser):
     portfolio without changing the sign of any weight.
     """
 
-    def __init__(
-        self, factor_model: FactorRiskModel, initial_weights: numpy.ndarray
-    ):
+    def __init__(self, factor_model: FactorRiskModel, initial_weights: ArrayLike):
         self.initial_weights = initial_weights
         super().__init__(factor_model)
 
@@ -205,11 +202,10 @@ class InternallyHedgedFactorNeutral(PortfolioOptimiser):
         """
         return cvxpy.Minimize(
             # Specific Variance
-            0.5
-            * cvxpy.QuadForm(self.x, self.factor_model.covariance_specific)
+            0.5 * cvxpy.QuadForm(self.x, self.factor_model.covariance_specific)
         )
 
-    def _constraints(self) -> List[Constraint]:
+    def _build_constraints(self) -> List[Constraint]:
         """Constraints for internally hedged factor neutral optimisation
 
         Returns
@@ -238,7 +234,7 @@ class InternallyHedgedFactorTolerant(PortfolioOptimiser):
     def __init__(
         self,
         factor_model: FactorRiskModel,
-        initial_weights: numpy.ndarray,
+        initial_weights: ArrayLike,
         factor_risk_upper_bounds: numpy.ndarray,
     ):
         self.initial_weights = initial_weights
@@ -269,7 +265,7 @@ class InternallyHedgedFactorTolerant(PortfolioOptimiser):
             + cvxpy.QuadForm(self.x + self.initial_weights, cov_factor)
         )
 
-    def _constraints(self) -> List[Constraint]:
+    def _build_constraints(self) -> List[Constraint]:
         """Constraints for internally hedged factor tolerant optimisation
 
         Returns
@@ -279,15 +275,15 @@ class InternallyHedgedFactorTolerant(PortfolioOptimiser):
             specified upper bound
         """
 
+        # numpy's ufunc stubs don't model pandas' __array_ufunc__ override,
+        # so this is typed as ndarray even though it's a DataFrame at runtime.
         A = numpy.multiply(
             self.factor_model.loadings.T,
             numpy.sqrt(numpy.diag(self.factor_model.covariance_factor)),
-        ).T.values
+        ).T.values  # ty: ignore[missing-attribute]
 
         return [
             # Final portfolio factor risk is less than or equal to upper bound
-            A @ (self.x + self.initial_weights)
-            <= self.factor_risk_upper_bounds,
-            A @ -(self.x + self.initial_weights)
-            <= self.factor_risk_upper_bounds,
+            A @ (self.x + self.initial_weights) <= self.factor_risk_upper_bounds,
+            A @ -(self.x + self.initial_weights) <= self.factor_risk_upper_bounds,
         ]
