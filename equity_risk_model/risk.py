@@ -272,8 +272,12 @@ class RiskCalculator:
             A matrix of risk contributions where element [i, j] is the
             contribution of asset i to factor j.
         """
-        # Only take diagonal elements
-        cov = numpy.diag(numpy.diag(self.factor_model.covariance_factor))
+        # Diagonal only; keep factor labels, else the matmuls below lose them.
+        cov = pandas.DataFrame(
+            numpy.diag(numpy.diag(self.factor_model.covariance_factor)),
+            index=self.factor_model.covariance_factor.index,
+            columns=self.factor_model.covariance_factor.columns,
+        )
 
         # numpy's ufunc stubs don't model pandas' __array_ufunc__ override,
         # so this is typed as ndarray even though it's a DataFrame at runtime.
